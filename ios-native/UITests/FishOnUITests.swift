@@ -1,6 +1,12 @@
 import XCTest
 
 final class FishOnUITests: XCTestCase {
+    func testConnectsToTailscaleIPAddressOverHTTP() {
+        let app = XCUIApplication()
+        app.launchEnvironment["FISH_UI_TEST"] = "tailscale"
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Connected · http://100.94.227.14:18782"].waitForExistence(timeout: 30))
+    }
     func testLogCatchAgainstDisposableServer() {
         let app = XCUIApplication()
         app.launchEnvironment["FISH_UI_TEST"] = "1"

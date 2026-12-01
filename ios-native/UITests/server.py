@@ -59,4 +59,4 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    http.server.ThreadingHTTPServer(("127.0.0.1", 18782), Handler).serve_forever()
+    http.server.ThreadingHTTPServer((os.environ.get("FISH_TEST_BIND", "127.0.0.1"), 18782), Handler).serve_forever()

@@ -23,7 +23,8 @@ jobs:
       - name: Run simulator journal test against disposable data
         run: |
           mkdir -p "$RUNNER_TEMP/fish-ui-data"
-          FISH_TEST_DATA="$RUNNER_TEMP/fish-ui-data" python3 ios-native/UITests/server.py > "$RUNNER_TEMP/fish-ui-server.log" 2>&1 &
+          sudo ifconfig lo0 alias 100.94.227.14/32
+          FISH_TEST_BIND=0.0.0.0 FISH_TEST_DATA="$RUNNER_TEMP/fish-ui-data" python3 ios-native/UITests/server.py > "$RUNNER_TEMP/fish-ui-server.log" 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:18782/health && break; sleep 1; done
           DEVICE_ID=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for a in d["devices"].values() for x in a if x["name"].startswith("iPhone")))')
           xcodebuild test -project ios-native/FishOnSwift.xcodeproj -scheme FishOnSwift \
@@ -35,6 +36,17 @@ jobs:
           xcodebuild -project ios-native/FishOnSwift.xcodeproj -scheme FishOnSwift \
             -configuration Release -sdk iphoneos -derivedDataPath "$RUNNER_TEMP/fish-swift" \
             CODE_SIGNING_ALLOWED=NO build
+      - name: Verify release ATS configuration
+        run: |
+          python3 - "$RUNNER_TEMP/fish-swift/Build/Products/Release-iphoneos/FishOnSwift.app/Info.plist" <<'PYVERIFY'
+          import plistlib, sys
+          with open(sys.argv[1], 'rb') as f:
+              info = plistlib.load(f)
+          assert info['CFBundleIdentifier'] == 'uk.fishbook.homelab'
+          ats = info['NSAppTransportSecurity']
+          for address in ('192.168.32.48', '100.94.227.14'):
+              assert ats['NSExceptionDomains'][address]['NSExceptionAllowsInsecureHTTPLoads'] is True
+          PYVERIFY
       - name: Package unsigned IPA
         run: |
           mkdir -p "$RUNNER_TEMP/package/Payload"

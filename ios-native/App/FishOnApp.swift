@@ -37,6 +37,7 @@ final class FishStore: ObservableObject {
     var addresses: [String] {
         #if DEBUG
         if ProcessInfo.processInfo.environment["FISH_UI_TEST"] == "1" { return ["http://127.0.0.1:18782"] }
+        if ProcessInfo.processInfo.environment["FISH_UI_TEST"] == "tailscale" { return ["http://100.94.227.14:18782"] }
         if ProcessInfo.processInfo.environment["FISH_UI_TEST"] == "offline" { return ["http://127.0.0.1:18783"] }
         #endif
         var result: [String] = []
